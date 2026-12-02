@@ -7,5 +7,5 @@ WORKDIR /srv/app
 COPY app/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ .
-ENV JOBS_DIR=/tmp/calendar-jobs MAX_PARALLEL=1
+ENV JOBS_DIR=/tmp/calendar-jobs MAX_PARALLEL=1 PAGE_WORKERS=1
 CMD uvicorn server:app --host 0.0.0.0 --port ${PORT:-10000}
