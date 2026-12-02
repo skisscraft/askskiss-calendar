@@ -33,33 +33,36 @@ def prepare(job, bd, tm, male, name):
     json.dump(prof, open(os.path.join(job, 'profile.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     return prof
 
-def render(job, langs=('cn', 'en'), workers=4):
-    from concurrent.futures import ThreadPoolExecutor
+def render(job, langs=('cn', 'en'), workers=None):
+    workers = workers or int(os.environ.get('PAGE_WORKERS', 2))
     job = os.path.abspath(job)
     env = dict(os.environ, CAL_JOB=job, CAL_FAST='1')
     cache = os.path.join(job, '_v7cache.json')
     if os.path.exists(cache): os.remove(cache)
-    def run(a):
-        r = subprocess.run([sys.executable, os.path.join(BASE, a[0])] + a[1:], cwd=job, env=env, capture_output=True, text=True)
-        if r.returncode: raise RuntimeError(f'{a}: {r.stderr[-800:]}')
     for L in langs:
         for d in (f'pages_{L}', f'prev_{L}'): os.makedirs(os.path.join(job, d), exist_ok=True)
-    run(['annual_cn.py'])                                    # 先跑一页，建立缓存
-    tasks = [[f'month_{L}.py', str(m)] for L in langs for m in range(1, 13)] + \
-            [[f'{p}_{L}.py'] for L in langs for p in ('annual', 'guide', 'guide2')]
-    with ThreadPoolExecutor(workers) as ex: list(ex.map(run, tasks))
-    import re
+    r = subprocess.run([sys.executable, os.path.join(BASE, 'runpages.py'), str(workers)] + list(langs),
+                       cwd=job, env=env, capture_output=True, text=True)
+    if r.returncode: raise RuntimeError(r.stderr[-1500:])
+    # 一次 Chrome 打印两种语言，再按页切开
+    order = ['00_annual', '00_guide', '00_guide2'] + [f'{m:02d}' for m in range(1, 13)]
+    bodies = []
     for L in langs:
-        pages = ['00_annual', '00_guide', '00_guide2'] + [f'{m:02d}' for m in range(1, 13)]
-        bodies = []
-        for p in pages:
+        for p in order:
             h = open(os.path.join(job, f'pages_{L}', p + '.html'), encoding='utf-8').read()
             bodies.append(h[h.index('<svg'):h.rindex('</svg>') + 6])
-        html = ('<!doctype html><meta charset="utf-8"><style>@page{size:842pt 595pt;margin:0}html,body{margin:0}'
-                'svg{display:block;page-break-after:always;break-after:page}svg:last-child{page-break-after:auto}</style>' + ''.join(bodies))
-        hp = os.path.join(job, f'calendar_{L}.html'); open(hp, 'w', encoding='utf-8').write(html)
-        subprocess.run([os.environ.get('CHROME', 'google-chrome'), '--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-pdf-header-footer',
-                        f'--print-to-pdf={os.path.join(job, f"calendar_{L}.pdf")}', f'file://{hp}'], check=True, capture_output=True)
+    html = ('<!doctype html><meta charset="utf-8"><style>@page{size:842pt 595pt;margin:0}html,body{margin:0}'
+            'svg{display:block;page-break-after:always;break-after:page}svg:last-child{page-break-after:auto}</style>' + ''.join(bodies))
+    hp = os.path.join(job, 'all.html'); open(hp, 'w', encoding='utf-8').write(html)
+    allpdf = os.path.join(job, 'all.pdf')
+    subprocess.run([os.environ.get('CHROME', 'google-chrome'), '--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
+                    '--no-pdf-header-footer', f'--print-to-pdf={allpdf}', f'file://{hp}'], check=True, capture_output=True, timeout=600)
+    from pypdf import PdfReader, PdfWriter
+    rd = PdfReader(allpdf); n = len(order)
+    for i, L in enumerate(langs):
+        w = PdfWriter()
+        for p in rd.pages[i * n:(i + 1) * n]: w.add_page(p)
+        w.write(os.path.join(job, f'calendar_{L}.pdf'))
 
 if __name__ == '__main__':
     job, bd = sys.argv[1], date.fromisoformat(sys.argv[2])
