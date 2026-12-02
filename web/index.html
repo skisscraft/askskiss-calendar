@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>个人月历 · askSkiss</title>
+<meta name="description" content="输入生辰，生成你的 2027 个人月历 PDF：三胜日、每日吉凶、奇门吉时，逐日标好，自行打印。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#141414;--soft:#3F3C37;--mute:#6E6A63;--line:#E2DFD9;--gold:#8A6A22}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:Inter,'Noto Sans SC',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;background:#D6D4CF}
+.hero{position:relative;min-height:100svh;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(120% 90% at 62% 60%,#ECEAE6 0%,#D9D7D2 55%,#BDBBB6 100%)}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 60%}
+.veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(214,212,207,.85) 0%,rgba(214,212,207,.35) 20%,rgba(214,212,207,0) 34%,rgba(214,212,207,0) 78%,rgba(200,198,193,.6) 100%)}
+header{position:relative;display:flex;justify-content:space-between;align-items:center;padding:20px clamp(20px,4vw,56px)}
+.brand{font-weight:700;font-size:16px;letter-spacing:-.01em;text-decoration:none;color:var(--ink)}
+.lang button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer;padding:8px}
+.lang button[aria-pressed=true]{color:var(--ink)}
+.copy{position:relative;padding:clamp(4px,2vh,28px) clamp(20px,4vw,56px) 0;max-width:640px}
+h1{margin:0;font-family:'Noto Sans SC',Inter,sans-serif;font-weight:900;font-size:clamp(40px,5.2vw,80px);line-height:1;letter-spacing:-.03em}
+.hook{margin:clamp(12px,1.8vh,20px) 0 0;font-family:'Noto Sans SC',Inter,sans-serif;font-weight:500;font-size:clamp(18px,1.8vw,24px);line-height:1.35;max-width:500px;text-wrap:balance}
+.note{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--soft);max-width:420px}
+.icons{margin-top:20px;display:flex;gap:18px;flex-wrap:wrap}
+.icons span{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600}
+.kicker{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--gold)}
+.grow{flex:1}
+form{position:relative;padding:0 clamp(16px,4vw,56px) clamp(20px,4vh,40px);display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.pill{display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:6px 6px 6px 24px;box-shadow:0 18px 50px -18px rgba(20,20,20,.45),0 1px 2px rgba(20,20,20,.08);width:min(560px,100%)}
+.pill label{display:flex;flex-direction:column;min-width:0}
+.pill label span{font-size:11px;color:var(--mute)}
+.pill input{border:0;background:transparent;font:inherit;font-size:17px;font-weight:500;padding:1px 0;min-width:0;width:100%;color:var(--ink);outline:none}
+.pill input:disabled{opacity:.35}
+.sep{width:1px;align-self:stretch;margin:6px 8px;background:var(--line)}
+.go{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ink);color:#fff;border:0;border-radius:999px;padding:0 22px;height:52px;font:inherit;font-size:16px;font-weight:600;cursor:pointer}
+.go:disabled{opacity:.6;cursor:progress}
+.seg{flex:0 0 auto;display:flex;background:#EFEDE9;border-radius:999px;padding:3px}
+.seg button{border:0;border-radius:999px;background:transparent;font:inherit;font-size:14px;font-weight:600;padding:0 14px;min-height:40px;cursor:pointer;color:var(--ink)}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.sub{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--soft);padding-left:24px;min-height:32px}
+.sub label{display:flex;gap:7px;align-items:center;cursor:pointer}
+.sub button{border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;padding:6px 0}
+.sub button[aria-pressed=true]{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.msg{font-size:13px;color:var(--soft);padding-left:24px}
+.err{color:#B3261E}
+[hidden]{display:none!important}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (max-width:560px){.pill{padding-left:18px}.go{padding:0 18px}}
+</style>
+</head>
+<body>
+<section class="hero">
+  <img id="hero" alt="">
+  <div class="veil" aria-hidden="true"></div>
+  <header>
+    <a class="brand" href="https://askskiss.com">askSkiss</a>
+    <div class="lang"><button data-l="cn" aria-pressed="true">中</button><button data-l="en" aria-pressed="false">EN</button></div>
+  </header>
+
+  <!-- 步骤一 -->
+  <div class="copy" id="s1copy">
+    <h1 data-t="title"></h1>
+    <p class="hook" data-t="hook"></p>
+    <p class="note" data-t="note"></p>
+    <div class="icons">
+      <span><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="2" width="18" height="18" rx="2" fill="#B08A2E"/><path d="M7 8h8M11 6v10M7 13h8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg><b data-t="i1"></b></span>
+      <span><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="2" y="2" width="18" height="18" rx="2" fill="#C0392B"/><path d="M6.5 11.5l3 3 6-7" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><b data-t="i2"></b></span>
+      <span><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8.5" fill="none" stroke="#141414" stroke-width="1.6"/><path d="M11 6v5l3.5 2" stroke="#141414" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><b data-t="i3"></b></span>
+      <span><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8.5" fill="none" stroke="#141414" stroke-width="1.6"/><path d="M11 4.5l2.2 6.5L11 17.5 8.8 11z" fill="#141414"/></svg><b data-t="i4"></b></span>
+    </div>
+  </div>
+  <!-- 步骤二 -->
+  <div class="copy" id="s2copy" hidden>
+    <p class="kicker" data-t="ready"></p>
+    <h1 data-t="title2"></h1>
+    <p class="hook" id="natal"></p>
+  </div>
+
+  <div class="grow"></div>
+
+  <form id="f1" novalidate>
+    <div class="pill">
+      <label style="flex:1.3 1 0"><span data-t="lDate"></span><input id="dob" type="date" required min="1901-02-05" max="2026-12-31"></label>
+      <span class="sep" aria-hidden="true"></span>
+      <label style="flex:1 1 0"><span data-t="lTime"></span><input id="tob" type="time"></label>
+      <button class="go" id="b1" type="submit"><span data-t="cta1"></span> →</button>
+    </div>
+    <div class="sub"><label><input type="checkbox" id="unk" style="accent-color:#141414"><span data-t="unknown"></span></label><span data-t="free"></span></div>
+    <p class="msg" id="m1" role="status"></p>
+  </form>
+
+  <form id="f2" novalidate hidden>
+    <div class="pill">
+      <label style="flex:1 1 0"><span data-t="lName"></span><input id="nm" type="text" maxlength="16" autocomplete="name"></label>
+      <div class="seg" role="group" id="gender"><button type="button" data-g="m" aria-pressed="true" data-t="male"></button><button type="button" data-g="f" aria-pressed="false" data-t="female"></button></div>
+      <button class="go" id="b2" type="submit"><span data-t="cta2"></span> ↓</button>
+    </div>
+    <div class="sub" id="ed"><span data-t="edition"></span><button type="button" data-e="cn" aria-pressed="true">中文</button><button type="button" data-e="en" aria-pressed="false">English</button><span>· PDF 15 <span data-t="pages"></span></span><button type="button" id="back" data-t="back"></button></div>
+    <p class="msg" id="m2" role="status"></p>
+  </form>
+</section>
+
+<script>
+const API = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? 'http://localhost:8765' : 'https://askskiss-calendar-api.onrender.com';
+const T = {
+  cn: { title: '个人月历', hook: '一年里最该出手的日子，早已写在你的生辰里。',
+        note: '输入生辰，生成你的 2027 个人月历 PDF，逐日标好，自行打印。',
+        i1: '三胜日', i2: '每日吉凶', i3: '奇门吉时', i4: '本月方位', lDate: '出生日期', lTime: '出生时间',
+        unknown: '时辰不详', free: 'PDF · 测试阶段免费', cta1: '生成', ready: '已排好', title2: '你的个人月历',
+        lName: '封面名字（选填）', male: '男', female: '女', cta2: '下载', edition: '版本', pages: '页', back: '重新填写',
+        wait: '正在排盘，约需 30 秒……', cold: '服务器正在启动，首次约需一分钟……', fail: '生成失败，请稍后再试。',
+        done: '已下载。另一版本：', badDate: '请填写出生日期。',
+        natal: p => `${[p.pillars.year, p.pillars.month, p.pillars.day, p.pillars.hour].filter(Boolean).join(' ')}<br>三胜宫 ${p.palaces['光']} · ${p.palaces['福']} · ${p.palaces['力']}　·　全年三胜日 ${p.days} 天` },
+  en: { title: 'Personal Calendar', hook: 'Your best days of the year are already written in your birth.',
+        note: 'Enter your birth details to generate your 2027 calendar PDF, marked day by day. Print it yourself.',
+        i1: '3 Victory Days', i2: 'Daily Energy', i3: 'Qi Men Hours', i4: 'Directions', lDate: 'Date of birth', lTime: 'Time of birth',
+        unknown: 'Time unknown', free: 'PDF · free while in testing', cta1: 'Create', ready: 'Ready', title2: 'Your Personal Calendar',
+        lName: 'Name on cover (optional)', male: 'Male', female: 'Female', cta2: 'Download', edition: 'Edition', pages: 'pages', back: 'Start over',
+        wait: 'Charting your year — about 30 seconds…', cold: 'Waking the server — the first run takes about a minute…', fail: 'Something went wrong. Please try again.',
+        done: 'Downloaded. Other edition: ', badDate: 'Please enter your date of birth.',
+        natal: p => `${[p.pillars.year, p.pillars.month, p.pillars.day, p.pillars.hour].filter(Boolean).join(' ')}<br>Victory palaces ${p.palaces['光']} · ${p.palaces['福']} · ${p.palaces['力']} · ${p.days} Victory Days` }
+};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+let lang = 'cn', gender = 'm', edition = 'cn', preview = null;
+const portrait = () => innerHeight > innerWidth * 1.2;
+function paint() {
+  document.documentElement.lang = lang === 'cn' ? 'zh-Hans' : 'en';
+  $$('[data-t]').forEach(e => { const v = T[lang][e.dataset.t]; if (typeof v === 'string') e.textContent = v; });
+  $('#hero').src = `img/${portrait() ? 'M2' : 'W2'}_${lang}.jpg`;
+  $$('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
+  if (preview) $('#natal').innerHTML = T[lang].natal(preview);
+}
+$$('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.l; edition = lang; setEd(); paint(); });
+addEventListener('resize', paint);
+$('#unk').onchange = e => { $('#tob').disabled = e.target.checked; };
+$$('#gender button').forEach(b => b.onclick = () => { gender = b.dataset.g; $$('#gender button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+function setEd() { $$('#ed [data-e]').forEach(x => x.setAttribute('aria-pressed', x.dataset.e === edition)); }
+$$('#ed [data-e]').forEach(b => b.onclick = () => { edition = b.dataset.e; setEd(); });
+$('#back').onclick = () => { $('#f2').hidden = $('#s2copy').hidden = true; $('#f1').hidden = $('#s1copy').hidden = false; preview = null; };
+
+async function call(path, body) {
+  const ctl = new AbortController(); const slow = setTimeout(() => msg(T[lang].cold), 6000);
+  try {
+    const r = await fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
+    if (!r.ok) throw new Error(r.status); return await r.json();
+  } finally { clearTimeout(slow); }
+}
+let msgEl = $('#m1'); const msg = (t, err) => { msgEl.textContent = t || ''; msgEl.classList.toggle('err', !!err); };
+const birth = () => ({ date: $('#dob').value, time: $('#unk').checked ? null : ($('#tob').value || null) });
+
+$('#f1').onsubmit = async e => {
+  e.preventDefault(); msgEl = $('#m1');
+  if (!$('#dob').value) return msg(T[lang].badDate, true);
+  $('#b1').disabled = true; msg('');
+  try {
+    preview = await call('/api/preview', birth());
+    $('#f1').hidden = $('#s1copy').hidden = true; $('#f2').hidden = $('#s2copy').hidden = false; paint(); $('#nm').focus();
+  } catch { msg(T[lang].fail, true); } finally { $('#b1').disabled = false; }
+};
+$('#f2').onsubmit = async e => {
+  e.preventDefault(); msgEl = $('#m2');
+  $('#b2').disabled = true; msg(T[lang].wait);
+  try {
+    const { id } = await call('/api/generate', { ...birth(), male: gender === 'm', name: $('#nm').value.trim() });
+    let s; do { await new Promise(r => setTimeout(r, 2500)); s = await call('/api/job/' + id); } while (s.status === 'queued' || s.status === 'running');
+    if (s.status !== 'done') throw 0;
+    const url = l => `${API}/api/job/${id}/pdf/${l}`, other = edition === 'cn' ? 'en' : 'cn';
+    location.href = url(edition);
+    msgEl.innerHTML = ''; msgEl.append(T[lang].done);
+    const a = document.createElement('a'); a.href = url(other); a.textContent = other === 'cn' ? '中文版' : 'English'; msgEl.append(a);
+  } catch { msg(T[lang].fail, true); } finally { $('#b2').disabled = false; }
+};
+paint();
+</script>
+</body>
+</html>

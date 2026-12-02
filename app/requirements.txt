@@ -1,0 +1,7 @@
+fastapi==0.123.*
+uvicorn[standard]
+lunar_python==1.4.9
+pypdf
+pillow
+pyyaml
+openpyxl
