@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """个人月历一键生成：python3 build.py <jobdir> <YYYY-MM-DD> [HH:MM|-] [M|F] [name]
 产出 jobdir/calendar_cn.pdf, calendar_en.pdf"""
-import sys, os, json, subprocess, time
+import sys, os, re, json, subprocess, time
 from datetime import date, timedelta
 BASE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE)
@@ -44,25 +44,18 @@ def render(job, langs=('cn', 'en'), workers=None):
     r = subprocess.run([sys.executable, os.path.join(BASE, 'runpages.py'), str(workers)] + list(langs),
                        cwd=job, env=env, capture_output=True, text=True)
     if r.returncode: raise RuntimeError(r.stderr[-1500:])
-    # 一次 Chrome 打印两种语言，再按页切开
+    # SVG → PDF：rsvg-convert（约 170MB 内存，<1s），比 Chrome（约 900MB）轻得多
     order = ['00_annual', '00_guide', '00_guide2'] + [f'{m:02d}' for m in range(1, 13)]
-    bodies = []
+    fix = lambda t: re.sub(r'&(?!#?\w+;)', '&amp;', t).replace('<svg ', '<svg xml:space="preserve" ', 1)
     for L in langs:
+        svgs = []
         for p in order:
             h = open(os.path.join(job, f'pages_{L}', p + '.html'), encoding='utf-8').read()
-            bodies.append(h[h.index('<svg'):h.rindex('</svg>') + 6])
-    html = ('<!doctype html><meta charset="utf-8"><style>@page{size:842pt 595pt;margin:0}html,body{margin:0}'
-            'svg{display:block;page-break-after:always;break-after:page}svg:last-child{page-break-after:auto}</style>' + ''.join(bodies))
-    hp = os.path.join(job, 'all.html'); open(hp, 'w', encoding='utf-8').write(html)
-    allpdf = os.path.join(job, 'all.pdf')
-    subprocess.run([os.environ.get('CHROME', 'google-chrome'), '--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
-                    '--no-pdf-header-footer', f'--print-to-pdf={allpdf}', f'file://{hp}'], check=True, capture_output=True, timeout=600)
-    from pypdf import PdfReader, PdfWriter
-    rd = PdfReader(allpdf); n = len(order)
-    for i, L in enumerate(langs):
-        w = PdfWriter()
-        for p in rd.pages[i * n:(i + 1) * n]: w.add_page(p)
-        w.write(os.path.join(job, f'calendar_{L}.pdf'))
+            sp = os.path.join(job, f'pages_{L}', p + '.svg')
+            open(sp, 'w', encoding='utf-8').write(fix(h[h.index('<svg'):h.rindex('</svg>') + 6]))
+            svgs.append(sp)
+        subprocess.run(['rsvg-convert', '-f', 'pdf', '-o', os.path.join(job, f'calendar_{L}.pdf')] + svgs,
+                       check=True, capture_output=True, timeout=300)
 
 if __name__ == '__main__':
     job, bd = sys.argv[1], date.fromisoformat(sys.argv[2])

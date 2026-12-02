@@ -1,7 +1,7 @@
 FROM python:3.12-slim-bookworm
-ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1 CHROME=chromium
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      chromium fonts-noto-cjk fonts-noto-cjk-extra fonts-inter fonts-liberation fontconfig \
+      librsvg2-bin fonts-noto-cjk fonts-noto-cjk-extra fonts-inter fonts-liberation fontconfig \
     && rm -rf /var/lib/apt/lists/* && fc-cache -f
 WORKDIR /srv/app
 COPY app/requirements.txt .
