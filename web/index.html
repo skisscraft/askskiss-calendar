@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>个人月历 · askSkiss</title>
 <meta name="description" content="输入生辰，生成你的 2027 个人月历 PDF：三胜日、每日吉凶、奇门吉时，逐日标好，自行打印。">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>
@@ -47,7 +48,8 @@ form{position:relative;padding:0 clamp(16px,4vw,56px) clamp(20px,4vh,40px);displ
 .err{color:#B3261E}
 [hidden]{display:none!important}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-@media (max-width:560px){.pill{padding-left:18px}.go{padding:0 18px}}
+.pill input:focus-visible{outline:0}.pill:focus-within{box-shadow:0 18px 50px -18px rgba(20,20,20,.45),0 0 0 2px var(--ink)}.pill label span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){.pill{padding-left:16px;gap:4px}.pill input{font-size:15px}.sep{margin:6px 4px}.go{width:52px;padding:0}.go span{display:none}.sub,.msg{padding-left:16px}}
 </style>
 </head>
 <body>
@@ -85,7 +87,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
       <label style="flex:1.3 1 0"><span data-t="lDate"></span><input id="dob" type="date" required min="1901-02-05" max="2026-12-31"></label>
       <span class="sep" aria-hidden="true"></span>
       <label style="flex:1 1 0"><span data-t="lTime"></span><input id="tob" type="time"></label>
-      <button class="go" id="b1" type="submit"><span data-t="cta1"></span> →</button>
+      <button class="go" id="b1" type="submit" data-a="cta1"><span data-t="cta1"></span> →</button>
     </div>
     <div class="sub"><label><input type="checkbox" id="unk" style="accent-color:#141414"><span data-t="unknown"></span></label><span data-t="free"></span></div>
     <p class="msg" id="m1" role="status"></p>
@@ -95,7 +97,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
     <div class="pill">
       <label style="flex:1 1 0"><span data-t="lName"></span><input id="nm" type="text" maxlength="16" autocomplete="name"></label>
       <div class="seg" role="group" id="gender"><button type="button" data-g="m" aria-pressed="true" data-t="male"></button><button type="button" data-g="f" aria-pressed="false" data-t="female"></button></div>
-      <button class="go" id="b2" type="submit"><span data-t="cta2"></span> ↓</button>
+      <button class="go" id="b2" type="submit" data-a="cta2"><span data-t="cta2"></span> ↓</button>
     </div>
     <div class="sub" id="ed"><span data-t="edition"></span><button type="button" data-e="cn" aria-pressed="true">中文</button><button type="button" data-e="en" aria-pressed="false">English</button><span>· PDF 15 <span data-t="pages"></span></span><button type="button" id="back" data-t="back"></button></div>
     <p class="msg" id="m2" role="status"></p>
@@ -110,16 +112,16 @@ const T = {
         i1: '三胜日', i2: '每日吉凶', i3: '奇门吉时', i4: '本月方位', lDate: '出生日期', lTime: '出生时间',
         unknown: '时辰不详', free: 'PDF · 测试阶段免费', cta1: '生成', ready: '已排好', title2: '你的个人月历',
         lName: '封面名字（选填）', male: '男', female: '女', cta2: '下载', edition: '版本', pages: '页', back: '重新填写',
-        wait: '正在排盘，约需 30 秒……', cold: '服务器正在启动，首次约需一分钟……', fail: '生成失败，请稍后再试。',
-        done: '已下载。另一版本：', badDate: '请填写出生日期。',
+        wait: '正在排盘生成中英两版，约需 1–2 分钟，请勿关闭页面……', cold: '服务器正在启动，首次约需一分钟……', fail: '生成失败，请稍后再试。',
+        done: '已下载。另一版本：', badDate: '请填写出生日期。', busy: '生成的人太多了，请几分钟后再试。',
         natal: p => `${[p.pillars.year, p.pillars.month, p.pillars.day, p.pillars.hour].filter(Boolean).join(' ')}<br>三胜宫 ${p.palaces['光']} · ${p.palaces['福']} · ${p.palaces['力']}　·　全年三胜日 ${p.days} 天` },
   en: { title: 'Personal Calendar', hook: 'Your best days of the year are already written in your birth.',
         note: 'Enter your birth details to generate your 2027 calendar PDF, marked day by day. Print it yourself.',
         i1: '3 Victory Days', i2: 'Daily Energy', i3: 'Qi Men Hours', i4: 'Directions', lDate: 'Date of birth', lTime: 'Time of birth',
         unknown: 'Time unknown', free: 'PDF · free while in testing', cta1: 'Create', ready: 'Ready', title2: 'Your Personal Calendar',
-        lName: 'Name on cover (optional)', male: 'Male', female: 'Female', cta2: 'Download', edition: 'Edition', pages: 'pages', back: 'Start over',
-        wait: 'Charting your year — about 30 seconds…', cold: 'Waking the server — the first run takes about a minute…', fail: 'Something went wrong. Please try again.',
-        done: 'Downloaded. Other edition: ', badDate: 'Please enter your date of birth.',
+        lName: 'Name (optional)', male: 'Male', female: 'Female', cta2: 'Download', edition: 'Edition', pages: 'pages', back: 'Start over',
+        wait: 'Charting your year in both editions — about 1–2 minutes. Please keep this page open…', cold: 'Waking the server — the first run takes about a minute…', fail: 'Something went wrong. Please try again.',
+        done: 'Downloaded. Other edition: ', badDate: 'Please enter your date of birth.', busy: 'Too many requests right now — please try again in a few minutes.',
         natal: p => `${[p.pillars.year, p.pillars.month, p.pillars.day, p.pillars.hour].filter(Boolean).join(' ')}<br>Victory palaces ${p.palaces['光']} · ${p.palaces['福']} · ${p.palaces['力']} · ${p.days} Victory Days` }
 };
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -130,7 +132,9 @@ function paint() {
   $$('[data-t]').forEach(e => { const v = T[lang][e.dataset.t]; if (typeof v === 'string') e.textContent = v; });
   $('#hero').src = `img/${portrait() ? 'M2' : 'W2'}_${lang}.jpg`;
   $$('.lang button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === lang));
+  $$('[data-a]').forEach(e => e.setAttribute('aria-label', T[lang][e.dataset.a]));
   if (preview) $('#natal').innerHTML = T[lang].natal(preview);
+  if (msgKey) msg(msgKey, msgErr);
 }
 $$('.lang button').forEach(b => b.onclick = () => { lang = b.dataset.l; edition = lang; setEd(); paint(); });
 addEventListener('resize', paint);
@@ -138,39 +142,42 @@ $('#unk').onchange = e => { $('#tob').disabled = e.target.checked; };
 $$('#gender button').forEach(b => b.onclick = () => { gender = b.dataset.g; $$('#gender button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 function setEd() { $$('#ed [data-e]').forEach(x => x.setAttribute('aria-pressed', x.dataset.e === edition)); }
 $$('#ed [data-e]').forEach(b => b.onclick = () => { edition = b.dataset.e; setEd(); });
-$('#back').onclick = () => { $('#f2').hidden = $('#s2copy').hidden = true; $('#f1').hidden = $('#s1copy').hidden = false; preview = null; };
+$('#back').onclick = () => { clearMsg(); $('#f2').hidden = $('#s2copy').hidden = true; $('#f1').hidden = $('#s1copy').hidden = false; preview = null; };
 
-async function call(path, body) {
-  const ctl = new AbortController(); const slow = setTimeout(() => msg(T[lang].cold), 6000);
+// 只在等待中显示"服务器正在启动"；请求返回后恢复原提示
+async function call(path, body, slowKey = 'cold') {
+  const prev = msgKey; const slow = setTimeout(() => msg(slowKey), 6000);
   try {
     const r = await fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {});
     if (!r.ok) throw new Error(r.status); return await r.json();
-  } finally { clearTimeout(slow); }
+  } finally { clearTimeout(slow); if (msgKey === slowKey && slowKey !== prev) msg(prev); }
 }
-let msgEl = $('#m1'); const msg = (t, err) => { msgEl.textContent = t || ''; msgEl.classList.toggle('err', !!err); };
+let msgEl = $('#m1'), msgKey = '', msgErr = false;
+function msg(key, err) { msgKey = key || ''; msgErr = !!err; msgEl.textContent = key ? T[lang][key] : ''; msgEl.classList.toggle('err', msgErr); }
+function clearMsg() { ['#m1', '#m2'].forEach(s => { $(s).textContent = ''; $(s).classList.remove('err'); }); msgKey = ''; msgErr = false; }
 const birth = () => ({ date: $('#dob').value, time: $('#unk').checked ? null : ($('#tob').value || null) });
 
 $('#f1').onsubmit = async e => {
   e.preventDefault(); msgEl = $('#m1');
-  if (!$('#dob').value) return msg(T[lang].badDate, true);
+  if (!$('#dob').value) return msg('badDate', true);
   $('#b1').disabled = true; msg('');
   try {
     preview = await call('/api/preview', birth());
-    $('#f1').hidden = $('#s1copy').hidden = true; $('#f2').hidden = $('#s2copy').hidden = false; paint(); $('#nm').focus();
-  } catch { msg(T[lang].fail, true); } finally { $('#b1').disabled = false; }
+    clearMsg(); $('#f1').hidden = $('#s1copy').hidden = true; $('#f2').hidden = $('#s2copy').hidden = false; paint(); $('#nm').focus();
+  } catch { msg('fail', true); } finally { $('#b1').disabled = false; }
 };
 $('#f2').onsubmit = async e => {
   e.preventDefault(); msgEl = $('#m2');
-  $('#b2').disabled = true; msg(T[lang].wait);
+  $('#b2').disabled = true; msg('wait');
   try {
     const { id } = await call('/api/generate', { ...birth(), male: gender === 'm', name: $('#nm').value.trim() });
-    let s; do { await new Promise(r => setTimeout(r, 2500)); s = await call('/api/job/' + id); } while (s.status === 'queued' || s.status === 'running');
+    let s; do { await new Promise(r => setTimeout(r, 2500)); s = await call('/api/job/' + id, null, 'wait'); } while (s.status === 'queued' || s.status === 'running');
     if (s.status !== 'done') throw 0;
     const url = l => `${API}/api/job/${id}/pdf/${l}`, other = edition === 'cn' ? 'en' : 'cn';
     location.href = url(edition);
-    msgEl.innerHTML = ''; msgEl.append(T[lang].done);
+    msgKey = ''; msgEl.innerHTML = ''; msgEl.append(T[lang].done);
     const a = document.createElement('a'); a.href = url(other); a.textContent = other === 'cn' ? '中文版' : 'English'; msgEl.append(a);
-  } catch { msg(T[lang].fail, true); } finally { $('#b2').disabled = false; }
+  } catch (e) { msg(/^(429|503)$/.test(e && e.message) ? 'busy' : 'fail', true); } finally { $('#b2').disabled = false; }
 };
 paint();
 </script>

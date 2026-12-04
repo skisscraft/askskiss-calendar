@@ -84,20 +84,40 @@ y = 152
 for m in range(1, 13):
     T(X, y, R.MON_CN[m - 1], 9, INK, 700)
     ks = sorted(k for k in sx if k.startswith(f'2027-{m:02d}'))
-    xx = X + 46
-    if not ks: T(xx, y, '—', 8.5, FAINT); xx += 14
+    dd = [k for k in dj if k.startswith(f'2027-{m:02d}')]
+    L0, R1 = X + 46, X + W                                   # 行内可用宽度：月名之后 → 右栏边线
+    its = []
     for k in ks:
-        seals = sx[k]; cs_ = V.seal_list(seals); pk = any(seals.values()); d = int(k[8:])
-        wd = inter_w(str(d), 9) + 2 + 9 * len(cs_)
+        seals = sx[k]; cs_ = V.seal_list(seals); d = int(k[8:])
+        its.append((d, cs_, any(seals.values()), inter_w(str(d), 9) + 2 + 9 * len(cs_)))
+    djw = [inter_w(str(int(k[8:])), 8) + 6 for k in dd]
+    for gs, gd in ((9, 4), (6, 3), (4, 2)):                  # 先收紧间距
+        wsx = sum(i[3] for i in its) + gs * max(len(its) - 1, 0) if its else 14
+        wdj = sum(djw) + gd * max(len(djw) - 1, 0)
+        if L0 + wsx + 10 + wdj <= R1: break
+    more = 0
+    while dd and L0 + wsx + 10 + wdj > R1 and len(dd) > 1:   # 仍放不下：大吉日截短，末格显示 +n
+        dd, djw = dd[:-1], djw[:-1]; more += 1
+        wdj = sum(djw) + gd * (len(djw) - 1) + gd + inter_w(f'+{more}', 8) + 6
+    f = min(1.0, (R1 - L0 - (10 + wdj if dd else 0)) / wsx)  # 三胜日本身过长（极少）：横向压缩
+    if f < 1: o.append(f'<g transform="matrix({f:.3f},0,0,1,{L0 * (1 - f):.2f},0)">')
+    xx = L0
+    if not its: T(xx, y, '—', 8.5, FAINT); xx += 14
+    for d, cs_, pk, wd in its:
         if pk: R_(xx - 2, y - 9.5, wd + 4, 12.5, C.FILL_S)
         T(xx, y, str(d), 9, INK, 700, fam=NUM)
         T(xx + inter_w(str(d), 9) + 1.5, y, ''.join(cs_), 8, INK if pk else GOLD, 700, fam=SERIF)
-        xx += wd + 9
-    dd = [k for k in dj if k.startswith(f'2027-{m:02d}')]
-    xx = max(xx + 8, X + 270)
-    for k in dd:
-        d = str(int(k[8:])); w_ = inter_w(d, 8) + 6
-        R_(xx - 2, y - 8.5, w_, 11, RED); T(xx + w_ / 2 - 2, y, d, 8, '#FFFFFF', 700, 'middle', NUM); xx += w_ + 4
+        xx += wd + gs
+    if f < 1: o.append('</g>')
+    xx = L0 + (xx - gs - L0) * f + 10 + 2
+    xx = max(xx, X + 270)
+    if xx - 2 + wdj > R1: xx = R1 - wdj + 2                  # 大吉日靠右对齐，不超出右栏
+    for k, w_ in zip(dd, djw):
+        d = str(int(k[8:]))
+        R_(xx - 2, y - 8.5, w_, 11, RED); T(xx + w_ / 2 - 2, y, d, 8, '#FFFFFF', 700, 'middle', NUM); xx += w_ + gd
+    if more:
+        w_ = inter_w(f'+{more}', 8) + 6
+        R_(xx - 2, y - 8.5, w_, 11, None, RED, 0.6); T(xx + w_ / 2 - 2, y, f'+{more}', 8, RED, 700, 'middle', NUM)
     R_(X, y + 6, W, 0.4, HAIR)
     y += 20.5
 

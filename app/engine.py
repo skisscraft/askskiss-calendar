@@ -81,7 +81,10 @@ class Person:
         r = N.natal_sanxing(d, hb)
         s.palaces = {'光': r['光'], '福': r['福'], '力': r['力']}
         c = r['chart']
-        dmp = next(pp for pp, v in c['tian'].items() if s.dm in v)        # 命宫 = 天盘日干所落宫
+        st = s.dm                                                         # 命宫 = 天盘日干所落宫
+        if st == '甲':                                                    # 甲遁于旬首六仪
+            g = Q.gz_index(s.p['day']); st = Q.XUN_YI[g - g % 10]
+        dmp = next(pp for pp, v in c['tian'].items() if st in v)
         s.destiny = dmp if dmp != 5 else 2
         ys = d.year if (d.month, d.day) >= _lichun(d.year) else d.year - 1
         s.gua, s.group = life_gua(ys, male)

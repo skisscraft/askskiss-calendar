@@ -1,4 +1,4 @@
-"""个人月历 API — FastAPI。生成由 build.py 完成（Python + 无头 Chrome）。"""
+"""个人月历 API — FastAPI。生成由 build.py 完成（Python + rsvg-convert）。"""
 import os, re, json, time, uuid, shutil, threading, traceback
 from datetime import date
 from fastapi import FastAPI, HTTPException, Request
@@ -11,6 +11,8 @@ JOBS = os.environ.get('JOBS_DIR', '/tmp/calendar-jobs'); os.makedirs(JOBS, exist
 TTL = int(os.environ.get('JOB_TTL', 6 * 3600))
 SLOTS = threading.Semaphore(int(os.environ.get('MAX_PARALLEL', 1)))
 STATE = {}
+HITS = {}                                   # ip → [时间戳]，简单限流
+RATE = int(os.environ.get('RATE_PER_HOUR', 10)); QMAX = int(os.environ.get('QUEUE_MAX', 8))
 
 app = FastAPI(title='askSkiss Personal Calendar')
 app.add_middleware(CORSMiddleware, allow_origins=os.environ.get('ALLOWED_ORIGINS', '*').split(','),
@@ -60,9 +62,14 @@ def _work(jid, d, tm, male, name):
         traceback.print_exc(); STATE[jid]['status'] = 'error'
 
 @app.post('/api/generate')
-def generate(o: Order):
+def generate(o: Order, req: Request):
     _cleanup()
     d, tm = _parse(o)
+    ip = (req.headers.get('x-forwarded-for') or (req.client.host if req.client else '')).split(',')[0].strip()
+    now = time.time(); h = [t for t in HITS.get(ip, []) if now - t < 3600]
+    if len(h) >= RATE: raise HTTPException(429, 'too many requests')
+    if sum(1 for v in STATE.values() if v['status'] in ('queued', 'running')) >= QMAX: raise HTTPException(503, 'busy')
+    HITS[ip] = h + [now]
     name = re.sub(r'[<>&"\'\\/]', '', o.name).strip()
     jid = uuid.uuid4().hex[:16]
     STATE[jid] = {'status': 'queued', 't': time.time()}
